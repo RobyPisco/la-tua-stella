@@ -13,3 +13,12 @@ export const KOFI_URL = 'https://ko-fi.com/skyofyourday';
  * current address from ko-fi.com/manage/widgets and put it here.
  */
 export const KOFI_EMBED = `${KOFI_URL}/?hidefeed=true&widget=true&embed=true&preview=true`;
+/**
+ * Annual Ko-fi goal shown once in the polite post-download dialog.
+ * Update `percent` as donations come in; set to `null` (or `percent >= 100`) to hide the dialog.
+ */
+export const KOFI_GOAL: { year: number; targetUsd: number; percent: number } | null = {
+  year: 2027,
+  targetUsd: 50,
+  percent: 62,
+};

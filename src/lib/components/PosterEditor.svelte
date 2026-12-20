@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { sunAltitude, type Place } from '../astro';
-  import { KOFI_EMBED, KOFI_URL, POSTER_CREDIT } from '../brand';
+  import { KOFI_EMBED, KOFI_GOAL, KOFI_URL, POSTER_CREDIT } from '../brand';
   import { guessPlace, savePlace, savedPlace } from '../geo';
   import { href } from '../routes';
   import { countMap, mapsCount } from '../counter';
@@ -19,6 +19,7 @@
   import DateField from './DateField.svelte';
   import MapsCount from './MapsCount.svelte';
   import PlacePicker from './PlacePicker.svelte';
+  import SupportModal from './SupportModal.svelte';
 
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -42,6 +43,9 @@
   let downloaded = $state(false);
   // Ko-fi is only contacted once someone asks to donate, never on a plain page view.
   let showKofi = $state(false);
+  let supportModalOpen = $state(false);
+  let supportShown = false;
+  let supportTimer: ReturnType<typeof setTimeout> | undefined;
   let mapsMade = $state<number | null>(null);
   // One count per map: downloading the same map again, or in another file type, is not a new map.
   const counted = new Set<string>();
@@ -209,7 +213,10 @@
       catalogReady = true;
     });
     document.fonts.load(`500 20px 'Atkinson Hyperlegible Next Variable'`).then(() => (svg = svg));
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(supportTimer);
+    };
   });
 
   function pickPlace(p: Place) {
@@ -221,6 +228,19 @@
   function fileName(ext: string) {
     const slug = (title || 'sky').toLowerCase().normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '');
     return `${slug || 'sky'}-${dateValue}-${formatId}.${ext}`;
+  }
+
+  function maybeOpenSupportModal() {
+    if (supportShown || !KOFI_URL || !KOFI_GOAL || KOFI_GOAL.percent >= 100) return;
+    supportShown = true;
+    const key = `soyd:kofi-goal-${KOFI_GOAL.year}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch {}
+    supportTimer = setTimeout(() => {
+      supportModalOpen = true;
+    }, 650);
   }
 
   async function save(kind: 'png' | 'pdf' | 'svg') {
@@ -236,6 +256,7 @@
       }
       status = t().posterDone;
       downloaded = true;
+      maybeOpenSupportModal();
       const key = JSON.stringify([dateValue, time, where.lat, where.lon, title, subtitle, themeId, fontId, options]);
       if (!counted.has(key)) {
         counted.add(key);
@@ -420,6 +441,8 @@
     </fieldset>
   </form>
 </section>
+
+<SupportModal bind:open={supportModalOpen} {mapsMade} />
 
 <style>
   .editor {
